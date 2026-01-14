@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demon Slayer: Card Collection - Minha Coleção</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <style>
+        /* Reset e configurações gerais */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #0a0a16;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Tela de Loading */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a16;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-logo {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #e94560;
+            text-shadow: 
+                0 0 10px rgba(233, 69, 96, 0.7),
+                0 0 20px rgba(233, 69, 96, 0.5);
+            letter-spacing: 4px;
+            font-family: 'Cinzel', serif;
+            margin-bottom: 20px;
+        }
+
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(233, 69, 96, 0.3);
+            border-top: 4px solid #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .main-content {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .main-content.loaded {
+            opacity: 1;
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(rgba(10, 10, 22, 0.9), rgba(10, 10, 22, 0.95)),
+                url('background.png') no-repeat center center;
+            background-size: cover;
+            z-index: -1;
+        }
+
+        /* Container principal */
+        .collection-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #e94560;
+            text-shadow: 
+                0 0 10px rgba(233, 69, 96, 0.7),
+                0 0 20px rgba(233, 69, 96, 0.5);
+            letter-spacing: 4px;
+            font-family: 'Cinzel', serif;
+            margin-bottom: 10px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #b0b0b0;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        /* Estatísticas */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(22, 33, 62, 0.8);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #e94560;
+            margin-bottom: 30px;
+            width: 100%;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            color: #e94560;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            color: #b0b0b0;
+            font-size: 0.9rem;
+        }
+
+        /* Controles */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            max-width: 300px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(233, 69, 96, 0.5);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #e94560;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.3);
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: rgba(22, 33, 62, 0.8);
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+
+        .sort-group select {
+            padding: 10px 15px;
+            background: rgba(22, 33, 62, 0.8);
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Grade de Cards */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+            width: 100%;
+            margin-bottom: 40px;
+        }
+
+        /* Card Item - Ajustado para frente e verso */
+        .card-item {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            perspective: 1500px;
+            cursor: pointer;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            border-radius: 15px;
+        }
+
+        .card-item.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-front {
+            background: #1a1a2e;
+            border: 4px solid #e94560;
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .card-back {
+            background: #1a1a2e;
+            border: 4px solid #4a9eff;
+            transform: rotateY(180deg);
+            box-shadow: 0 10px 30px rgba(74, 158, 255, 0.3);
+        }
+
+        /* Imagens do Card */
+        .card-image-container {
+            width: 100%;
+            height: 60%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-image-front,
+        .card-image-back {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: linear-gradient(135deg, #0a0a16, #1a1a2e);
+            padding: 10px;
+        }
+
+        .card-image-front {
+            padding: 15px;
+        }
+
+        .card-image-back {
+            padding: 10px;
+        }
+
+        /* Informações do Card (Frente) */
+        .card-info {
+            height: 40%;
+            padding: 15px;
+            background: rgba(26, 26, 46, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-name {
+            font-size: 1.3rem;
+            color: #fff;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: #e94560;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .card-rarity {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .rarity-common {
+            background: linear-gradient(135deg, #666, #444);
+            color: #fff;
+            border: 1px solid #888;
+        }
+
+        .rarity-rare {
+            background: linear-gradient(135deg, #4a9eff, #2a6fd6);
+            color: #fff;
+            border: 1px solid #4a9eff;
+        }
+
+        .rarity-epic {
+            background: linear-gradient(135deg, #e94560, #c23a52);
+            color: #fff;
+            border: 1px solid #e94560;
+        }
+
+        .rarity-legendary {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #000;
+            border: 1px solid #ffd700;
+        }
+
+        /* Informações do Verso */
+        .card-back-info {
+            height: 40%;
+            padding: 15px 20px;
+            background: rgba(26, 26, 46, 0.95);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .card-back-title {
+            font-size: 1.2rem;
+            color: #4a9eff;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        .card-back-text {
+            font-size: 0.82rem;
+            color: #d0d0d0;
+            line-height: 1.5;
+            text-align: justify;
+            hyphens: auto;
+            overflow-wrap: break-word;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .card-back-text::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .card-back-text::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 2px;
+        }
+
+        .card-back-text::-webkit-scrollbar-thumb {
+            background: #4a9eff;
+            border-radius: 2px;
+        }
+
+        /* HABILIDADE ESPECIAL */
+        .card-ability {
+            background: rgba(74, 158, 255, 0.2);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border-left: 4px solid #4a9eff;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .ability-title {
+            color: #4a9eff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .ability-desc {
+            color: #e0e0e0;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        /* Indicador de coleta */
+        .card-collected {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #e94560, #c23a52);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 700;
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(233, 69, 96, 0.4);
+        }
+
+        /* Cards não coletados */
+        .card-missing {
+            filter: grayscale(80%);
+            opacity: 0.8;
+        }
+
+        .card-missing .card-front {
+            border-color: #666;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Ajustes específicos para cards bloqueados */
+        .card-missing .missing-info {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(3px);
+        }
+
+        .card-missing .missing-icon {
+            font-size: 2.5rem;
+            color: #e94560;
+            margin-bottom: 15px;
+        }
+
+        .card-missing .missing-text {
+            color: #e94560;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            line-height: 1.2;
+        }
+
+        .card-missing .missing-subtext {
+            color: #aaa;
+            font-size: 0.9rem;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        /* Remover a caixa de unlock da frente */
+        .card-missing .unlock-info {
+            display: none;
+        }
+
+        /* Ajustes para o verso dos cards bloqueados */
+        .card-missing .card-back-info {
+            padding: 12px 15px;
+            gap: 8px;
+        }
+
+        .card-missing .card-back-title {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .card-missing .card-back-text {
+            font-size: 0.75rem;
+            line-height: 1.4;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .card-missing .card-ability {
+            padding: 8px 10px;
+            margin-top: 5px;
+        }
+
+        .card-missing .ability-title {
+            font-size: 0.8rem;
+            margin-bottom: 3px;
+        }
+
+        .card-missing .ability-desc {
+            font-size: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .missing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .missing-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .missing-close-btn {
+            background: linear-gradient(135deg, #e94560, #c23a52);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        .missing-close-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        /* Paginação */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+            margin-bottom: 40px;
+        }
+
+        .page-btn {
+            padding: 10px 20px;
+            background: rgba(22, 33, 62, 0.8);
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #666;
+        }
+
+        .pageInfo {
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        /* Botão de voltar */
+        .back-btn {
+            background: linear-gradient(135deg, #333, #222);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: 1px solid #666;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #444, #333);
+        }
+
+        /* Modal de detalhes */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: rgba(22, 33, 62, 0.98);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            border: 3px solid #e94560;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e94560;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .modal-title {
+            color: #e94560;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-align: center;
+            font-family: 'Cinzel', serif;
+        }
+
+        .card-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .preview-image {
+            width: 250px;
+            height: 250px;
+            border-radius: 10px;
+            object-fit: contain;
+            border: 3px solid #e94560;
+            background: linear-gradient(135deg, #0a0a16, #1a1a2e);
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .modal-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-stat {
+            background: rgba(233, 69, 96, 0.15);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(233, 69, 96, 0.3);
+        }
+
+        .modal-stat-label {
+            color: #b0b0b0;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .modal-stat-value {
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-description {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        /* Responsividade */
+        @media (max-width: 1200px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 25px;
+            }
+            
+            .card-item {
+                height: 380px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                gap: 20px;
+            }
+            
+            .card-item {
+                height: 350px;
+            }
+            
+            .card-name {
+                font-size: 1.1rem;
+            }
+            
+            .card-title {
+                font-size: 0.8rem;
+            }
+            
+            .card-missing .missing-text {
+                font-size: 1.2rem;
+            }
+            
+            .card-missing .missing-subtext {
+                font-size: 0.8rem;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+            
+            .stat-item {
+                min-width: 100px;
+            }
+            
+            .controls-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-box {
+                max-width: 100%;
+            }
+            
+            .filter-group {
+                justify-content: center;
+            }
+            
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .page-title {
+                font-size: 1.5rem;
+            }
+            
+            .missing-close-btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 15px;
+            }
+            
+            .card-item {
+                height: 320px;
+            }
+            
+            .card-name {
+                font-size: 1rem;
+            }
+            
+            .card-info, .card-back-info {
+                padding: 10px 12px;
+            }
+            
+            .card-back-title {
+                font-size: 1rem;
+            }
+            
+            .card-back-text {
+                font-size: 0.75rem;
+            }
+            
+            .card-missing .missing-text {
+                font-size: 1.1rem;
+            }
+            
+            .card-missing .missing-subtext {
+                font-size: 0.75rem;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+            
+            .page-title {
+                font-size: 1.3rem;
+            }
+            
+            .missing-close-btn {
+                padding: 8px 16px;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-container">
+            <div class="loading-logo">DEMON SLAYER</div>
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Carregando sua coleção...</div>
+        </div>
+    </div>
+
+    <div id="mainContent" class="main-content">
+        <div class="background-overlay"></div>
+        
+        <div class="collection-container">
+            <div class="header">
+                <h1 class="logo">DEMON SLAYER</h1>
+                <h2 class="page-title">MINHA COLEÇÃO DE CARDS</h2>
+                <p class="subtitle">Clique nos cards para virar. Duplo clique para ver detalhes.</p>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCards">0/46</div>
+                    <div class="stat-label">CARDS COLETADOS</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="rareCards">0</div>
+                    <div class="stat-label">CARDS RAROS</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="epicCards">0</div>
+                    <div class="stat-label">CARDS ÉPICOS</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="collectionPercent">0%</div>
+                    <div class="stat-label">COLETADO</div>
+                </div>
+            </div>
+
+            <div class="controls-bar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Buscar por nome...">
+                </div>
+                
+                <div class="filter-group">
+                    <button class="filter-btn active" data-filter="all">TODOS</button>
+                    <button class="filter-btn" data-filter="collected">COLETADOS</button>
+                    <button class="filter-btn" data-filter="missing">FALTANTES</button>
+                    <button class="filter-btn" data-filter="rare">RAROS</button>
+                    <button class="filter-btn" data-filter="epic">ÉPICOS</button>
+                </div>
+                
+                <div class="sort-group">
+                    <select id="sortSelect">
+                        <option value="name">Nome (A-Z)</option>
+                        <option value="rarity">Raridade</option>
+                        <option value="newest">Mais Recentes</option>
+                        <option value="attack">Ataque (Maior)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="cards-grid" id="cardsGrid">
+                <!-- Cards serão gerados dinamicamente aqui -->
+            </div>
+
+            <div class="pagination">
+                <button class="page-btn" id="prevPage" disabled>
+                    <i class="fas fa-chevron-left"></i> Anterior
+                </button>
+                <span class="pageInfo" id="pageInfo">Página 1 de 1</span>
+                <button class="page-btn" id="nextPage" disabled>
+                    Próxima <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> VOLTAR AO MENU
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de detalhes do card -->
+    <div class="modal-overlay" id="cardModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeModal">&times;</button>
+            <h2 class="modal-title" id="modalCardName">Nome do Card</h2>
+            
+            <div class="card-preview">
+                <img class="preview-image" id="modalCardImage" src="" alt="Card Preview">
+                <div id="modalRarity" class="card-rarity"></div>
+            </div>
+            
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <div class="modal-stat-label">ATAQUE</div>
+                    <div class="modal-stat-value" id="modalAttack">0</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="modal-stat-label">DEFESA</div>
+                    <div class="modal-stat-value" id="modalDefense">0</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="modal-stat-label">VELOCIDADE</div>
+                    <div class="modal-stat-value" id="modalSpeed">0</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="modal-stat-label">PODER ESPECIAL</div>
+                    <div class="modal-stat-value" id="modalPower">0</div>
+                </div>
+            </div>
+            
+            <p class="modal-description" id="modalDescription">
+                Descrição detalhada do card aparecerá aqui.
+            </p>
+            
+            <div class="card-ability">
+                <div class="ability-title">HABILIDADE ESPECIAL</div>
+                <div class="ability-desc" id="modalAbility">Descrição da habilidade especial</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados do jogador
+        const playerName = localStorage.getItem('playerName') || 'Jogador';
+        const playerNickname = localStorage.getItem('playerNickname') || 'Aventureiro';
+
+        // Função para obter caminhos de imagem corrigidos
+        function getImagePath(filename) {
+            // Remove caracteres especiais e espaços
+            const cleanName = filename
+                .replace(/[^\w\s.-]/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            
+            // Caminho relativo para a pasta cards
+            return `cards/${encodeURIComponent(cleanName)}`;
+        }
+
+        // Lista COMPLETA de todos os 23 pares de cards (46 imagens)
+        const allCards = [
+            // Personagem 1: Tanjuro Kamado
+            { 
+                id: 1, 
+                name: "Tanjuro Kamado", 
+                title: "Pilar do Fogo Ancestral", 
+                rarity: "legendary",
+                attack: 98, 
+                defense: 92, 
+                speed: 88,
+                power: 100,
+                collected: true,
+                ability: "Respiração do Sol: Danos de fogo aumentam 60% por 3 turnos",
+                description: "O ancestral dos Kamado e verdadeiro mestre da Respiração do Sol. Seu poder foi transmitido através das gerações.",
+                imageFront: getImagePath("tanjuru kamado.jpg"),
+                imageBack: getImagePath("tanjuru kamado2.jpg")
+            },
+            
+            // Personagem 2: Jigoro Kuwajima
+            { 
+                id: 2, 
+                name: "Jigoro Kuwajima", 
+                title: "Mestre do Trovão", 
+                rarity: "rare",
+                attack: 82, 
+                defense: 90, 
+                speed: 75,
+                power: 85,
+                collected: true,
+                ability: "Treinamento do Trovão: Velocidade de aliados aumenta 35%",
+                description: "Treinador lendário especializado na Respiração do Trovão. Formou muitos caçadores talentosos.",
+                imageFront: getImagePath("Jigoro Kuwajima.jpg"),
+                imageBack: getImagePath("Jigoro Kuwajima2.jpg")
+            },
+            
+            // Personagem 3: Shinjuro Rengoku
+            { 
+                id: 3, 
+                name: "Shinjuro Rengoku", 
+                title: "Ex-Pilar das Chamas", 
+                rarity: "epic",
+                attack: 90, 
+                defense: 85, 
+                speed: 80,
+                power: 92,
+                collected: true,
+                ability: "Chama Ancestral: Causa dano em área com efeito de queimadura",
+                description: "Pai de Kyojuro e ex-Pilar das Chamas. Sua experiência em batalha é incomparável.",
+                imageFront: getImagePath("shinjuro rengoku.jpg"),
+                imageBack: getImagePath("shinjuro rengoku2.jpg")
+            },
+            
+            // Personagem 4: Kanae Kocho
+            { 
+                id: 4, 
+                name: "Kanae Kocho", 
+                title: "Pilar da Flor", 
+                rarity: "epic",
+                attack: 85, 
+                defense: 78, 
+                speed: 90,
+                power: 88,
+                collected: false,
+                ability: "Névoa de Flores: Cura aliados e aplica veneno em inimigos",
+                description: "Irmã mais velha de Shinobu, ex-Pilar da Flor. Sua técnica graciosa esconde força mortal.",
+                imageFront: getImagePath("Kanae.jpg"),
+                imageBack: getImagePath("Kanae2.jpg")
+            },
+            
+            // Personagem 5: Sakonji Urokodaki
+            { 
+                id: 5, 
+                name: "Sakonji Urokodaki", 
+                title: "Mestre da Respiração da Água", 
+                rarity: "rare",
+                attack: 78, 
+                defense: 92, 
+                speed: 70,
+                power: 80,
+                collected: true,
+                ability: "Máscara da Sabedoria: Defesa do time aumenta 45%",
+                description: "Treinador sábio que formou Tanjiro e outros grandes caçadores. Especialista em técnicas de água.",
+                imageFront: getImagePath("urokodaki.jpg"),
+                imageBack: getImagePath("urokodaki2.jpg")
+            },
+            
+            // Personagem 6: Ozaki
+            { 
+                id: 6, 
+                name: "Ozaki", 
+                title: "Caçadora de Demônios", 
+                rarity: "common",
+                attack: 68, 
+                defense: 72, 
+                speed: 75,
+                power: 65,
+                collected: true,
+                ability: "Ataque Coordenado: Dano aumenta quando aliados atacam o mesmo alvo",
+                description: "Membro dedicado do Corpo de Caçadores. Especialista em trabalho em equipe.",
+                imageFront: getImagePath("ozaki.jpg"),
+                imageBack: getImagePath("ozaki2.jpg")
+            },
+            
+            // Personagem 7: Murata
+            { 
+                id: 7, 
+                name: "Murata", 
+                title: "Caçador de Demônios", 
+                rarity: "common",
+                attack: 65, 
+                defense: 70, 
+                speed: 68,
+                power: 62,
+                collected: true,
+                ability: "Perseverança: Ganha 25% de defesa quando com pouca vida",
+                description: "Conhecido por sua incrível perseverança. Nunca desiste mesmo nas situações mais difíceis.",
+                imageFront: getImagePath("murata.jpg"),
+                imageBack: getImagePath("murata2.jpg")
+            },
+            
+            // Personagem 8: Tengen Uzui
+            { 
+                id: 8, 
+                name: "Tengen Uzui", 
+                title: "Pilar do Som", 
+                rarity: "epic",
+                attack: 94, 
+                defense: 80, 
+                speed: 98,
+                power: 96,
+                collected: true,
+                ability: "Explosões Sônicas: Ataque em área com chance de atordoar inimigos",
+                description: "O extravagante Pilar do Som. Extremamente rápido e usa bombas em combate.",
+                imageFront: getImagePath("uzui.jpg"),
+                imageBack: getImagePath("uzui2.jpg")
+            },
+            
+            // Personagem 9: Genya Shinazugawa
+            { 
+                id: 9, 
+                name: "Genya Shinazugawa", 
+                title: "Caçador Demoníaco", 
+                rarity: "rare",
+                attack: 88, 
+                defense: 82, 
+                speed: 75,
+                power: 90,
+                collected: false,
+                ability: "Devorar Demônios: Rouba habilidades de inimigos derrotados",
+                description: "Irmão de Sanemi. Pode absorver poderes demoníacos temporariamente.",
+                imageFront: getImagePath("genya.jpg"),
+                imageBack: getImagePath("genya2.jpg")
+            },
+            
+            // Personagem 10: Obanai Iguro
+            { 
+                id: 10, 
+                name: "Obanai Iguro", 
+                title: "Pilar da Serpente", 
+                rarity: "epic",
+                attack: 92, 
+                defense: 75, 
+                speed: 96,
+                power: 91,
+                collected: true,
+                ability: "Mordida da Serpente: Ignora 35% da defesa do inimigo",
+                description: "O Pilar da Serpente. Luta com uma espada flexível acompanhado por sua cobra, Kaburamaru.",
+                imageFront: getImagePath("obanai.jpg"),
+                imageBack: getImagePath("obanai2.jpg")
+            },
+            
+            // Personagem 11: Shinobu Kocho
+            { 
+                id: 11, 
+                name: "Shinobu Kocho", 
+                title: "Pilar do Inseto", 
+                rarity: "epic",
+                attack: 76, 
+                defense: 72, 
+                speed: 99,
+                power: 94,
+                collected: true,
+                ability: "Veneno da Borboleta: Veneno causa dano por 6 turnos",
+                description: "A Pilar do Inseto. Compensa sua falta de força física com venenos extremamente letais.",
+                imageFront: getImagePath("shinobu.jpg"),
+                imageBack: getImagePath("shinobu2.jpg")
+            },
+            
+            // Personagem 12: Sabito
+            { 
+                id: 12, 
+                name: "Sabito", 
+                title: "Espírito da Seleção Final", 
+                rarity: "rare",
+                attack: 90, 
+                defense: 85, 
+                speed: 85,
+                power: 88,
+                collected: false,
+                ability: "Proteção Espiritual: Reduz dano recebido por aliados em 30%",
+                description: "Espírito que testa os aspirantes. Mestre da Respiração da Água e protetor dos fracos.",
+                imageFront: getImagePath("sabito.jpg"),
+                imageBack: getImagePath("sabito2.jpg")
+            },
+            
+            // Personagem 13: Muichiro Tokito
+            { 
+                id: 13, 
+                name: "Muichiro Tokito", 
+                title: "Pilar da Névoa", 
+                rarity: "epic",
+                attack: 93, 
+                defense: 78, 
+                speed: 95,
+                power: 92,
+                collected: true,
+                ability: "Névoa Obscurecedora: Reduz precisão dos inimigos em 50%",
+                description: "Prodígio que se tornou Pilar em apenas 2 meses. Especialista em técnicas de névoa.",
+                imageFront: getImagePath("tokito.jpg"),
+                imageBack: getImagePath("tokito2.jpg")
+            },
+            
+            // Personagem 14: Inosuke Hashibira
+            { 
+                id: 14, 
+                name: "Inosuke Hashibira", 
+                title: "Caçador Bestial", 
+                rarity: "rare",
+                attack: 89, 
+                defense: 91, 
+                speed: 92,
+                power: 87,
+                collected: true,
+                ability: "Instinto Animal: Chance de crítico aumenta 30%",
+                description: "Criado por javalis, luta com duas espadas serrilhadas. Sua pele é extremamente resistente.",
+                imageFront: getImagePath("inosuke.jpg"),
+                imageBack: getImagePath("inosuke2.jpg")
+            },
+            
+            // Personagem 15: Tanjiro Kamado (Hinokami Kagura)
+            { 
+                id: 15, 
+                name: "Tanjiro Kamado", 
+                title: "Portador da Dança do Deus do Fogo", 
+                rarity: "legendary",
+                attack: 99, 
+                defense: 87, 
+                speed: 92,
+                power: 100,
+                collected: true,
+                ability: "Décima Terceira Forma: Executa todas as formas da Respiração do Sol",
+                description: "Tanjiro dominando completamente a Respiração do Sol. Seu poder máximo despertado contra Muzan.",
+                imageFront: getImagePath("tanjiro_hinokami.jpg"),
+                imageBack: getImagePath("tanjiro_hinokami2.jpg")
+            },
+            
+            // Personagem 16: Gyomei Himejima
+            { 
+                id: 16, 
+                name: "Gyomei Himejima", 
+                title: "Pilar da Pedra", 
+                rarity: "legendary",
+                attack: 100, 
+                defense: 100, 
+                speed: 70,
+                power: 99,
+                collected: true,
+                ability: "Martelo da Justiça: Ataque único com dano massivo",
+                description: "O Pilar mais forte. Apesar de cego, seus outros sentidos são extremamente aguçados.",
+                imageFront: getImagePath("gyomei.jpg"),
+                imageBack: getImagePath("gyomei2.jpg")
+            },
+            
+            // Personagem 17: Sanemi Shinazugawa
+            { 
+                id: 17, 
+                name: "Sanemi Shinazugawa", 
+                title: "Pilar do Vento", 
+                rarity: "epic",
+                attack: 97, 
+                defense: 84, 
+                speed: 94,
+                power: 95,
+                collected: false,
+                ability: "Fúria do Vento: Ataques múltiplos atingem todos os inimigos",
+                description: "O agressivo Pilar do Vento. Seu sangue especial atrai e enfraquece demônios.",
+                imageFront: getImagePath("Sanemi.jpg"),
+                imageBack: getImagePath("Sanemi2.jpg")
+            },
+            
+            // Personagem 18: Yoriichi Tsugikuni
+            { 
+                id: 18, 
+                name: "Yoriichi Tsugikuni", 
+                title: "Deus da Respiração do Sol", 
+                rarity: "legendary",
+                attack: 100, 
+                defense: 98, 
+                speed: 100,
+                power: 100,
+                collected: false,
+                ability: "Olho Transparente: Sempre ataca primeiro com crítico garantido",
+                description: "O caçador mais forte da história. Criador de todas as técnicas de respiração.",
+                imageFront: getImagePath("yoriichi.jpg"),
+                imageBack: getImagePath("yoriichi2.jpg")
+            },
+            
+            // Personagem 19: Giyu Tomioka
+            { 
+                id: 19, 
+                name: "Giyu Tomioka", 
+                title: "Pilar da Água", 
+                rarity: "epic",
+                attack: 91, 
+                defense: 88, 
+                speed: 90,
+                power: 90,
+                collected: true,
+                ability: "Calmaria da Água: Reduz dano e reflete 25% do ataque",
+                description: "O reservado Pilar da Água. Primeiro a reconhecer o potencial de Tanjiro.",
+                imageFront: getImagePath("giyu tomioka1.png"),
+                imageBack: getImagePath("giyu tomioka2.png")
+            },
+            
+            // Personagem 20: Zenitsu Agatsuma
+            { 
+                id: 20, 
+                name: "Zenitsu Agatsuma", 
+                title: "Mestre do Trovão", 
+                rarity: "rare",
+                attack: 72, 
+                defense: 65, 
+                speed: 100,
+                power: 98,
+                collected: true,
+                ability: "Relâmpago Divino: Sempre ataca primeiro com dano massivo",
+                description: "Mestre da Respiração do Trovão quando dorme. Sua velocidade é praticamente instantânea.",
+                imageFront: getImagePath("zenitsu1.png"),
+                imageBack: getImagePath("zenitsu2.png")
+            },
+            
+            // Personagem 21: Kyojuro Rengoku
+            { 
+                id: 21, 
+                name: "Kyojuro Rengoku", 
+                title: "Pilar das Chamas", 
+                rarity: "legendary",
+                attack: 98, 
+                defense: 92, 
+                speed: 90,
+                power: 99,
+                collected: true,
+                ability: "Nona Forma: Fênix Rengoku - Ataque de fogo que queima",
+                description: "O exuberante Pilar das Chamas. Seu espírito indomável inspira todos ao seu redor.",
+                imageFront: getImagePath("rengoku1.png"),
+                imageBack: getImagePath("rengoku2.png")
+            },
+            
+            // Personagem 22: Kanao Tsuyuri
+            { 
+                id: 22, 
+                name: "Kanao Tsuyuri", 
+                title: "Herdeira da Flor", 
+                rarity: "rare",
+                attack: 86, 
+                defense: 80, 
+                speed: 97,
+                power: 88,
+                collected: true,
+                ability: "Visão da Flor: Aumenta precisão e chance de crítico",
+                description: "Discípula de Shinobu. Domina completamente a Respiração da Flor.",
+                imageFront: getImagePath("Kanao.jpg"),
+                imageBack: getImagePath("Kanao2.jpg")
+            },
+            
+            // Personagem 23: Mitsuri Kanroji
+            { 
+                id: 23, 
+                name: "Mitsuri Kanroji", 
+                title: "Pilar do Amor", 
+                rarity: "epic",
+                attack: 90, 
+                defense: 76, 
+                speed: 98,
+                power: 93,
+                collected: false,
+                ability: "Chicote do Amor: Ataque flexível atinge inimigos na retaguarda",
+                description: "A Pilar do Amor. Possui força sobre-humana e usa uma espada flexível única.",
+                imageFront: getImagePath("Mitsuri.jpg"),
+                imageBack: getImagePath("Mitsuri2.jpg")
+            }
+        ];
+
+        // Variáveis de estado
+        let currentFilter = 'all';
+        let currentSort = 'name';
+        let currentPage = 1;
+        const cardsPerPage = 12;
+        let filteredCards = [...allCards];
+
+        // Elementos DOM
+        const loadingScreen = document.getElementById('loadingScreen');
+        const mainContent = document.getElementById('mainContent');
+        const cardsGrid = document.getElementById('cardsGrid');
+        const totalCardsEl = document.getElementById('totalCards');
+        const rareCardsEl = document.getElementById('rareCards');
+        const epicCardsEl = document.getElementById('epicCards');
+        const collectionPercentEl = document.getElementById('collectionPercent');
+        const searchInput = document.getElementById('searchInput');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const sortSelect = document.getElementById('sortSelect');
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const pageInfo = document.getElementById('pageInfo');
+        const cardModal = document.getElementById('cardModal');
+        const closeModal = document.getElementById('closeModal');
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                loadingScreen.classList.add('hidden');
+                mainContent.classList.add('loaded');
+                updateStats();
+                renderCards();
+                setupEventListeners();
+            }, 1500);
+        });
+
+        // Atualizar estatísticas
+        function updateStats() {
+            const collectedCards = allCards.filter(card => card.collected).length;
+            const rareCards = allCards.filter(card => card.rarity === 'rare' && card.collected).length;
+            const epicCards = allCards.filter(card => (card.rarity === 'epic' || card.rarity === 'legendary') && card.collected).length;
+            const percent = Math.round((collectedCards / allCards.length) * 100);
+            
+            totalCardsEl.textContent = `${collectedCards}/${allCards.length}`;
+            rareCardsEl.textContent = rareCards;
+            epicCardsEl.textContent = epicCards;
+            collectionPercentEl.textContent = `${percent}%`;
+        }
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Filtros
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    currentPage = 1;
+                    filterAndSortCards();
+                });
+            });
+            
+            // Busca
+            searchInput.addEventListener('input', () => {
+                currentPage = 1;
+                filterAndSortCards();
+            });
+            
+            // Ordenação
+            sortSelect.addEventListener('change', () => {
+                currentSort = sortSelect.value;
+                filterAndSortCards();
+            });
+            
+            // Paginação
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderCards();
+                }
+            });
+            
+            nextPageBtn.addEventListener('click', () => {
+                const totalPages = Math.ceil(filteredCards.length / cardsPerPage);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderCards();
+                }
+            });
+            
+            // Modal
+            closeModal.addEventListener('click', () => {
+                cardModal.classList.remove('active');
+            });
+            
+            cardModal.addEventListener('click', (e) => {
+                if (e.target === cardModal) {
+                    cardModal.classList.remove('active');
+                }
+            });
+            
+            // Fechar modal com ESC
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && cardModal.classList.contains('active')) {
+                    cardModal.classList.remove('active');
+                }
+            });
+        }
+
+        // Filtrar e ordenar cards
+        function filterAndSortCards() {
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            // Aplicar filtro
+            filteredCards = allCards.filter(card => {
+                const matchesSearch = card.name.toLowerCase().includes(searchTerm) || 
+                                     card.title.toLowerCase().includes(searchTerm);
+                
+                if (!matchesSearch) return false;
+                
+                switch (currentFilter) {
+                    case 'collected':
+                        return card.collected;
+                    case 'missing':
+                        return !card.collected;
+                    case 'rare':
+                        return card.rarity === 'rare';
+                    case 'epic':
+                        return card.rarity === 'epic' || card.rarity === 'legendary';
+                    default:
+                        return true;
+                }
+            });
+            
+            // Aplicar ordenação
+            filteredCards.sort((a, b) => {
+                switch (currentSort) {
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'rarity':
+                        const rarityOrder = { legendary: 0, epic: 1, rare: 2, common: 3 };
+                        return rarityOrder[a.rarity] - rarityOrder[b.rarity];
+                    case 'newest':
+                        return b.id - a.id;
+                    case 'attack':
+                        return b.attack - a.attack;
+                    default:
+                        return 0;
+                }
+            });
+            
+            renderCards();
+        }
+
+        // Renderizar cards na página atual
+        function renderCards() {
+            cardsGrid.innerHTML = '';
+            
+            const startIndex = (currentPage - 1) * cardsPerPage;
+            const endIndex = startIndex + cardsPerPage;
+            const pageCards = filteredCards.slice(startIndex, endIndex);
+            
+            if (pageCards.length === 0) {
+                cardsGrid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
+                        <h3 style="color: #e94560; margin-bottom: 15px; font-size: 1.5rem;">Nenhum card encontrado</h3>
+                        <p style="color: #b0b0b0; font-size: 1.1rem;">Tente alterar os filtros ou buscar por outro nome.</p>
+                        <div style="margin-top: 20px; font-size: 3rem; color: #666;">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+                `;
+            } else {
+                pageCards.forEach(card => {
+                    const cardElement = createCardElement(card);
+                    cardsGrid.appendChild(cardElement);
+                });
+            }
+            
+            updatePagination();
+        }
+
+        // Criar elemento de card (VERSÃO SIMPLIFICADA)
+        function createCardElement(card) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = `card-item ${!card.collected ? 'card-missing' : ''}`;
+            
+            const rarityClass = `rarity-${card.rarity}`;
+            const rarityText = card.rarity === 'legendary' ? 'LENDÁRIO' : 
+                              card.rarity === 'epic' ? 'ÉPICO' : 
+                              card.rarity === 'rare' ? 'RARO' : 'COMUM';
+            
+            // Se o card não for coletado
+            if (!card.collected) {
+                cardDiv.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <div class="missing-info">
+                                <div class="missing-icon">
+                                    <i class="fas fa-lock"></i>
+                                </div>
+                                <div class="missing-text">CARD BLOQUEADO</div>
+                                <div class="missing-subtext">Clique para ver detalhes</div>
+                            </div>
+                            
+                            <div class="card-image-container">
+                                <img src="${card.imageFront}" alt="${card.name}" class="card-image-front" 
+                                     onerror="this.onerror=null; this.src='https://via.placeholder.com/300x300/1a1a2e/e94560?text=${card.name.split(' ')[0].charAt(0)}${card.name.split(' ')[1] ? card.name.split(' ')[1].charAt(0) : ''}'">
+                            </div>
+                            
+                            <div class="card-info">
+                                <h3 class="card-name">${card.name}</h3>
+                                <p class="card-title">${card.title}</p>
+                                <div class="card-rarity ${rarityClass}">${rarityText}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-back">
+                            <div class="card-image-container">
+                                <img src="${card.imageBack}" alt="${card.name} - Verso" class="card-image-back"
+                                     onerror="this.onerror=null; this.src='https://via.placeholder.com/300x300/1a1a2e/4a9eff?text=DEMON%20SLAYER'">
+                            </div>
+                            
+                            <div class="card-back-info">
+                                <h3 class="card-back-title">${card.name}</h3>
+                                <p class="card-back-text">${card.description}</p>
+                                <div class="card-ability">
+                                    <div class="ability-title">HABILIDADE ESPECIAL</div>
+                                    <div class="ability-desc">${card.ability}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Overlay simplificado -->
+                        <div class="missing-overlay">
+                            <div class="missing-icon">
+                                <i class="fas fa-lock"></i>
+                            </div>
+                            <div class="missing-text">${card.name.toUpperCase()}</div>
+                            <div class="missing-subtext">
+                                Este card ainda não está disponível em sua coleção.<br>
+                                Para obtê-lo, compre na loja ou jogue modo história
+                            </div>
+                            <button class="missing-close-btn">ENTENDI</button>
+                        </div>
+                    </div>
+                `;
+                
+                // Adicionar eventos de clique para card bloqueado
+                const overlay = cardDiv.querySelector('.missing-overlay');
+                const closeBtn = cardDiv.querySelector('.missing-close-btn');
+                
+                // Mostrar overlay ao clicar no card
+                cardDiv.addEventListener('click', (e) => {
+                    if (!e.target.closest('.missing-overlay') && !e.target.classList.contains('missing-close-btn')) {
+                        overlay.classList.add('active');
+                    }
+                });
+                
+                // Fechar overlay ao clicar no botão
+                closeBtn.addEventListener('click', () => {
+                    overlay.classList.remove('active');
+                });
+                
+                // Fechar overlay ao clicar fora
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) {
+                        overlay.classList.remove('active');
+                    }
+                });
+                
+                return cardDiv;
+            }
+            
+            // Se o card for coletado
+            cardDiv.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front">
+                        <div class="card-image-container">
+                            <img src="${card.imageFront}" alt="${card.name}" class="card-image-front" 
+                                 onerror="this.onerror=null; this.src='https://via.placeholder.com/300x300/1a1a2e/e94560?text=${card.name.split(' ')[0].charAt(0)}${card.name.split(' ')[1] ? card.name.split(' ')[1].charAt(0) : ''}'">
+                        </div>
+                        
+                        <div class="card-info">
+                            <h3 class="card-name">${card.name}</h3>
+                            <p class="card-title">${card.title}</p>
+                            <div class="card-rarity ${rarityClass}">${rarityText}</div>
+                        </div>
+                        
+                        <div class="card-collected" title="Card Coletado">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="card-back">
+                        <div class="card-image-container">
+                            <img src="${card.imageBack}" alt="${card.name} - Verso" class="card-image-back"
+                                 onerror="this.onerror=null; this.src='https://via.placeholder.com/300x300/1a1a2e/4a9eff?text=DEMON%20SLAYER'">
+                        </div>
+                        
+                        <div class="card-back-info">
+                            <h3 class="card-back-title">${card.name}</h3>
+                            <p class="card-back-text">${card.description}</p>
+                            <div class="card-ability">
+                                <div class="ability-title">HABILIDADE ESPECIAL</div>
+                                <div class="ability-desc">${card.ability}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Adicionar eventos de clique para card coletado
+            cardDiv.addEventListener('click', (e) => {
+                // Não virar se clicar no ícone de coletado
+                if (!e.target.closest('.card-collected')) {
+                    cardDiv.classList.toggle('flipped');
+                }
+            });
+            
+            // Duplo clique abre modal
+            cardDiv.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                openCardModal(card);
+            });
+            
+            return cardDiv;
+        }
+
+        // Atualizar controles de paginação
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredCards.length / cardsPerPage);
+            
+            prevPageBtn.disabled = currentPage === 1;
+            nextPageBtn.disabled = currentPage === totalPages || totalPages === 0;
+            
+            pageInfo.textContent = totalPages > 0 ? 
+                `Página ${currentPage} de ${totalPages}` : 
+                'Nenhum card encontrado';
+        }
+
+        // Abrir modal com detalhes do card
+        function openCardModal(card) {
+            const modal = document.getElementById('cardModal');
+            const rarityText = card.rarity === 'legendary' ? 'LENDÁRIO' : 
+                              card.rarity === 'epic' ? 'ÉPICO' : 
+                              card.rarity === 'rare' ? 'RARO' : 'COMUM';
+            
+            document.getElementById('modalCardName').textContent = card.name;
+            document.getElementById('modalCardImage').src = card.imageFront;
+            document.getElementById('modalCardImage').alt = card.name;
+            
+            // Atualizar raridade no modal
+            const rarityBadge = document.getElementById('modalRarity');
+            rarityBadge.textContent = rarityText;
+            rarityBadge.className = `card-rarity rarity-${card.rarity}`;
+            
+            document.getElementById('modalAttack').textContent = card.attack;
+            document.getElementById('modalDefense').textContent = card.defense;
+            document.getElementById('modalSpeed').textContent = card.speed;
+            document.getElementById('modalPower').textContent = card.power;
+            document.getElementById('modalDescription').textContent = card.description;
+            document.getElementById('modalAbility').textContent = card.ability;
+            
+            modal.classList.add('active');
+        }
+
+        // Voltar para o menu
+        function goBack() {
+            window.location.href = 'menu.html';
+        }
+
+        // Inicializar
+        filterAndSortCards();
+    </script>
+</body>
+</html>
